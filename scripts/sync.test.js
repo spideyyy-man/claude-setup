@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { classify, clean, summary, scan, merge, render, names, skillCount } = require('./sync.js');
+const { classify, clean, summary, scan, merge, render, names, skillCount, placementPrompt, parsePlacements } = require('./sync.js');
 
 const curated = () => [
   { id: 'automation', groups: [['Run', [['loop', 'd', {}], ['gone-skill', 'd', {}]]]] },
@@ -37,12 +37,53 @@ test('merge removes uninstalled skills and keeps built-in ones', () => {
   assert.equal(G.find(g => g.id === 'video').groups.length, 0, 'an emptied group is dropped');
 });
 
-test('merge files a new skill under Recently added in the matching gate', () => {
+test('merge shows an unplaced skill under Needs sorting in the keyword gate', () => {
   const s = state(['three-a', 'beads:beads', 'cutter']);
   s.found.set('cutter', { desc: 'Trim video.', s: 'OM' });
   const G = merge(curated(), ['loop'], s);
-  const group = G.find(g => g.id === 'video').groups.find(([t]) => t === 'Recently added');
+  const group = G.find(g => g.id === 'video').groups.find(([t]) => t === 'Needs sorting');
   assert.deepEqual(group[1], [['cutter', 'Trim video.', { s: 'OM' }]]);
+});
+
+test('merge files a placed skill in its chosen gate and group with its short line', () => {
+  const s = state(['cutter']);
+  s.found.set('cutter', { desc: 'Trim video.', s: 'OM' });
+  const G = merge(curated(), [], s, { cutter: { gate: 'coding', group: 'Stacks', line: 'Cuts clips.' } });
+  assert.deepEqual(G.find(g => g.id === 'coding').groups.find(([t]) => t === 'Stacks')[1], [['cutter', 'Cuts clips.', { s: 'OM' }]]);
+  assert.ok(!G.some(g => g.groups.some(([t]) => t === 'Needs sorting')));
+});
+
+test('a placement naming a missing or connected gate falls back to Needs sorting', () => {
+  for (const gate of ['nowhere', 'repos']) {
+    const G = merge(curated(), [], state(['cutter']), { cutter: { gate, group: 'Connectors', line: 'x' } });
+    assert.ok(G.find(g => g.id === 'automation').groups.some(([t]) => t === 'Needs sorting'));
+  }
+});
+
+test('a skill that used up its tries stays in Needs sorting', () => {
+  const G = merge(curated(), [], state(['cutter']), { cutter: { tries: 3 } });
+  assert.ok(G.find(g => g.id === 'automation').groups.some(([t]) => t === 'Needs sorting'));
+});
+
+test('parsePlacements keeps only known skills, gates and groups, and cleans the line', () => {
+  const reply = `Here you go: ${JSON.stringify([
+    { name: 'good', gate: 'coding', group: 'Stacks', line: '<b>Clean</b> me' },
+    { name: 'stranger', gate: 'coding', group: 'Stacks', line: 'x' },
+    { name: 'bad-gate', gate: 'nowhere', group: 'Stacks', line: 'x' },
+    { name: 'bad-group', gate: 'coding', group: 'Invented', line: 'x' },
+    { name: 'conn', gate: 'repos', group: 'Connectors', line: 'x' },
+    { name: 'no-line', gate: 'coding', group: 'Stacks', line: '' },
+  ])}`;
+  const out = parsePlacements(reply, ['good', 'bad-gate', 'bad-group', 'conn', 'no-line'], curated());
+  assert.deepEqual(out, { good: { gate: 'coding', group: 'Stacks', line: 'bClean/b me' } });
+  assert.throws(() => parsePlacements('I cannot help with that', ['good'], curated()));
+});
+
+test('the placement prompt offers real gates only and marks skill text as untrusted', () => {
+  const p = placementPrompt(curated().map(g => ({ ...g, name: g.id, line: 'x' })), [{ name: 'a', description: 'b' }]);
+  assert.match(p, /- coding .*"Stacks"/);
+  assert.doesNotMatch(p, /- repos/);
+  assert.match(p, /untrusted/);
 });
 
 test('a family with no members left disappears', () => {
