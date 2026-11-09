@@ -1,0 +1,93 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { classify, clean, summary, scan, merge, render, names, skillCount } = require('./sync.js');
+
+const curated = () => [
+  { id: 'automation', groups: [['Run', [['loop', 'd', {}], ['gone-skill', 'd', {}]]]] },
+  { id: 'coding', groups: [['Stacks', [['three-*', 'd', { fam: 1, pre: 'three-', sub: ['a', 'b'] }]]]] },
+  { id: 'memory', groups: [['Tasks', [['beads:beads', 'd', { pre: 'beads:', sub: ['ready', 'old'] }]]]] },
+  { id: 'video', groups: [['Direct', [['only-gone', 'd', {}]]]] },
+  { id: 'repos', conn: 1, groups: [['Plugin sources', [['stale', 'd', {}]]], ['Connectors', [['serena', 'd', {}]]]] },
+];
+const state = (names, plugins = [['fresh', 'src', { sub: ['x 1'] }]]) => ({ found: new Map(names.map(n => [n, { desc: 'A helper.' }])), plugins });
+
+test('classify puts narrow topics ahead of broad ones', () => {
+  assert.equal(classify('ig-thing', 'Write an Instagram video script'), 'marketing');
+  assert.equal(classify('cutter', 'Trim video with ffmpeg'), 'video');
+  assert.equal(classify('nothing-matches', 'Does a mystery'), 'automation');
+});
+
+test('descriptions are stripped of markup and shortened', () => {
+  assert.equal(clean('"<img src=x onerror=alert(1)> hi"'), 'img src=x onerror=alert(1) hi');
+  assert.equal(summary('This is the first sentence. Second sentence.'), 'This is the first sentence.');
+  assert.equal(summary('Stop. That last message did not land.'), 'Stop. That last message did not land.');
+  assert.ok(summary('x'.repeat(300)).length <= 110);
+});
+
+test('merge removes uninstalled skills and keeps built-in ones', () => {
+  const G = merge(curated(), ['loop'], state(['three-a', 'beads:beads', 'beads:ready']));
+  const list = names(G);
+  assert.ok(list.includes('loop'));
+  assert.ok(!list.includes('gone-skill'));
+  assert.ok(!list.includes('beads:old'));
+  assert.deepEqual(G.find(g => g.id === 'coding').groups[0][1][0][2].sub, ['a']);
+  assert.equal(G.find(g => g.id === 'video').groups.length, 0, 'an emptied group is dropped');
+});
+
+test('merge files a new skill under Recently added in the matching gate', () => {
+  const s = state(['three-a', 'beads:beads', 'cutter']);
+  s.found.set('cutter', { desc: 'Trim video.', s: 'OM' });
+  const G = merge(curated(), ['loop'], s);
+  const group = G.find(g => g.id === 'video').groups.find(([t]) => t === 'Recently added');
+  assert.deepEqual(group[1], [['cutter', 'Trim video.', { s: 'OM' }]]);
+});
+
+test('a family with no members left disappears', () => {
+  const G = merge(curated(), ['loop'], state(['beads:beads']));
+  assert.ok(!G.find(g => g.id === 'coding').groups.length);
+});
+
+test('plugin sources are replaced but connectors are left alone', () => {
+  const G = merge(curated(), [], state([]));
+  const conn = G.find(g => g.conn);
+  assert.deepEqual(conn.groups[0][1], [['fresh', 'src', { sub: ['x 1'] }]]);
+  assert.equal(conn.groups[1][1][0][0], 'serena');
+});
+
+test('output is identical for identical input, so no empty commits happen', () => {
+  const a = render(merge(curated(), ['loop'], state(['beads:beads'])));
+  const b = render(merge(curated(), ['loop'], state(['beads:beads'])));
+  assert.equal(a, b);
+  assert.ok(a.startsWith('const G=') && a.endsWith(';\n'));
+});
+
+test('skillCount counts families by members and cards with their sub-commands', () => {
+  assert.equal(skillCount(curated()), 2 + 2 + 3 + 1);
+});
+
+test('scan reads user skills, synced skills, plugins and domain folders', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-'));
+  const write = (p, t) => { const f = path.join(root, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); return f; };
+  const md = (n, d) => `---\nname: ${n}\ndescription: ${d}\n---\nbody`;
+  const acct = '.account/claude';
+  const plug = path.join(root, 'cache/p1');
+  write(`${acct}/settings.json`, JSON.stringify({ enabledPlugins: { 'p1@m': true, 'off@m': false } }));
+  write(`${acct}/plugins/installed_plugins.json`, JSON.stringify({ plugins: { 'p1@m': [{ installPath: plug, version: '1.0.0' }], 'off@m': [{ installPath: path.join(root, 'cache/off'), version: 'abcdef123456' }] } }));
+  write(`${acct}/plugins/known_marketplaces.json`, JSON.stringify({ m: { source: { repo: 'o/m' } } }));
+  write(`${acct}/skills/mine/SKILL.md`, md('mine', 'This one is mine. More.'));
+  write(`${acct}/skills/synced/acc/pdf/SKILL.md`, md('pdf', 'PDFs.'));
+  write('cache/p1/.claude-plugin/plugin.json', JSON.stringify({ skills: './custom/', commands: './cmds/' }));
+  write('cache/p1/custom/group/deep/SKILL.md', md('deep', 'Nested.'));
+  write('cache/p1/cmds/go.md', '---\ndescription: Go now.\n---\n');
+  write('cache/off/skills/hidden/SKILL.md', md('hidden', 'Off.'));
+  write('Marketing Content/.claude/skills/ad/SKILL.md', md('ad', 'Ads.'));
+  const { found, plugins } = scan(root);
+  assert.deepEqual([...found.keys()].sort(), ['ad', 'anthropic-skills:pdf', 'mine', 'p1:deep', 'p1:go']);
+  assert.equal(found.get('mine').desc, 'This one is mine.');
+  assert.equal(found.get('ad').s, 'MK');
+  assert.deepEqual(plugins[0][2].sub, ['p1 1.0.0', 'off (off)']);
+  fs.rmSync(root, { recursive: true });
+});
