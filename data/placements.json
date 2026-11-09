@@ -1,0 +1,7 @@
+{
+ "claude-model-router": {
+  "gate": "automation",
+  "group": "Shape Claude Code",
+  "line": "Picks the right Claude model and effort for each task or subagent."
+ }
+}
