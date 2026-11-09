@@ -77,7 +77,7 @@ test('scan reads user skills, synced skills, plugins and domain folders', () => 
   write(`${acct}/settings.json`, JSON.stringify({ enabledPlugins: { 'p1@m': true, 'off@m': false } }));
   write(`${acct}/plugins/installed_plugins.json`, JSON.stringify({ plugins: { 'p1@m': [{ installPath: plug, version: '1.0.0' }], 'off@m': [{ installPath: path.join(root, 'cache/off'), version: 'abcdef123456' }] } }));
   write(`${acct}/plugins/known_marketplaces.json`, JSON.stringify({ m: { source: { repo: 'o/m' } } }));
-  write(`${acct}/skills/mine/SKILL.md`, md('mine', 'This one is mine. More.'));
+  write(`${acct}/skills/mine/SKILL.md`, md('mine', 'This one belongs to me here. More.'));
   write(`${acct}/skills/synced/acc/pdf/SKILL.md`, md('pdf', 'PDFs.'));
   write('cache/p1/.claude-plugin/plugin.json', JSON.stringify({ skills: './custom/', commands: './cmds/' }));
   write('cache/p1/custom/group/deep/SKILL.md', md('deep', 'Nested.'));
@@ -86,7 +86,7 @@ test('scan reads user skills, synced skills, plugins and domain folders', () => 
   write('Marketing Content/.claude/skills/ad/SKILL.md', md('ad', 'Ads.'));
   const { found, plugins } = scan(root);
   assert.deepEqual([...found.keys()].sort(), ['ad', 'anthropic-skills:pdf', 'mine', 'p1:deep', 'p1:go']);
-  assert.equal(found.get('mine').desc, 'This one is mine.');
+  assert.equal(found.get('mine').desc, 'This one belongs to me here.');
   assert.equal(found.get('ad').s, 'MK');
   assert.deepEqual(plugins[0][2].sub, ['p1 1.0.0', 'off (off)']);
   fs.rmSync(root, { recursive: true });
