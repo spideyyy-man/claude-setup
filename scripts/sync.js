@@ -177,7 +177,8 @@ function main() {
   const builtin = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'builtin.json'), 'utf8'));
   const G = merge(curated, builtin, scan(root));
   const body = render(G);
-  const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+  // Git on Windows can rewrite line endings, which must not read as a change.
+  const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
   if (!old.startsWith(body)) {
     const prevMatch = old.match(/^const G=(.*);\n/);
     const prev = prevMatch ? names(JSON.parse(prevMatch[1])) : [];
