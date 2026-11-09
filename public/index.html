@@ -31,9 +31,20 @@ body.flat{background:radial-gradient(ellipse 80% 60% at 50% 34%,color-mix(in okl
 body.flat #gl{display:none}
 #flash{position:fixed;inset:0;z-index:4;background:radial-gradient(circle at 50% 46%,#fff,var(--cur) 62%);opacity:0;pointer-events:none;will-change:opacity}
 
-#brand{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:20px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));pointer-events:none;transition:opacity .4s ease}
+#brand{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:20px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));pointer-events:none;transition:opacity .4s ease}
 #brand b{font-size:22px;font-weight:650;letter-spacing:-.02em}
-#brand span{color:var(--soft);font-size:15px}
+#total{margin-left:auto;color:var(--soft);font-size:15px}
+#find{position:relative;flex:0 1 300px;min-width:0;pointer-events:auto}
+#q{width:100%;box-sizing:border-box;height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--text);font:inherit;font-size:16px;transition:border-color .25s}
+#q::placeholder{color:var(--mute)}
+#q:hover,#q:focus{border-color:var(--cur)}
+#hits{position:absolute;top:calc(100% + 8px);left:0;width:min(460px,calc(100vw - 48px));max-height:min(440px,calc(100dvh - 96px));overflow-y:auto;overscroll-behavior:contain;padding:6px;box-sizing:border-box;background:var(--panel-solid);border:1px solid var(--line);border-radius:14px}
+#hits p{padding:12px 14px;color:var(--soft)}
+.hit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:9px;background:none;text-align:left}
+.hit[aria-selected=true]{background:rgba(255,255,255,.09)}
+.hit code{font:500 15px/1.35 var(--code);overflow-wrap:anywhere}
+.hit small{font-size:14px;line-height:1.4;white-space:nowrap}
+.hit span{grid-column:1/-1;margin:0;font-size:15px;line-height:1.35;color:var(--soft)}
 
 #hud{position:fixed;left:0;right:0;bottom:0;z-index:2;display:grid;gap:18px;justify-items:center;padding-top:72px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));padding-bottom:max(18px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(10,12,24,.9) 62%);pointer-events:none;transition:opacity .45s ease,transform .7s var(--snap)}
 #hud>*{pointer-events:auto}
@@ -78,12 +89,13 @@ body.flat #gl{display:none}
 .ghead .n{font-size:18px;color:var(--mute)}
 .ghead .where{margin-left:auto;font-size:15px;color:var(--soft)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;perspective:1100px}
-.card{position:relative;min-width:0;display:flex;flex-direction:column;gap:9px;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s ease-out,border-color .3s;animation:unfold .85s var(--snap) backwards;animation-delay:calc(var(--n)*26ms + 120ms)}
+.card{position:relative;min-width:0;display:flex;flex-direction:column;gap:9px;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s ease-out,border-color .3s,box-shadow .3s;animation:unfold .85s var(--snap) backwards;animation-delay:calc(var(--n)*26ms + 120ms)}
 .card::before{content:"";position:absolute;inset:0;background:radial-gradient(240px circle at var(--mx,50%) var(--my,0%),color-mix(in oklab,var(--c) 20%,transparent),transparent 70%);opacity:0;transition:opacity .35s;pointer-events:none}
 .card:hover{border-color:color-mix(in oklab,var(--c) 55%,transparent)}
 .card:hover::before{opacity:1}
 .card>*{position:relative}
 .card.wide{grid-column:1/-1}
+.card.found{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
 .card code{font:500 16px/1.35 var(--code);letter-spacing:-.01em;overflow-wrap:anywhere}
 .card code i{font-style:normal;color:var(--mute)}
 .card p{font-size:16px;line-height:1.42;color:var(--soft)}
@@ -98,9 +110,14 @@ body.flat #gl{display:none}
 #head,.ghead{animation:rise .9s var(--snap) backwards;animation-delay:.08s}
 @keyframes unfold{from{opacity:0;transform:translate3d(0,46px,-170px) rotateX(18deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}}
-@media (max-width:640px){
- #brand span{display:none}
+@media (max-width:900px){
+ #total{display:none}
+ #find{flex:1}
  #hint{top:auto;bottom:252px}
+}
+@media (max-width:640px){
+ #find{position:static}
+ #hits{left:max(24px,env(safe-area-inset-left,0px));right:max(24px,env(safe-area-inset-right,0px));width:auto}
  #now{grid-template-columns:minmax(0,1fr);gap:16px}
  #nowline{font-size:17px}
  #ctrl{width:100%}
@@ -116,7 +133,7 @@ body.flat #gl{display:none}
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
-<header id="brand"><b>spideyy</b><span id="total"></span></header>
+<header id="brand"><b>spideyy</b><div id="find" role="search"><input id="q" type="search" placeholder="Search skills" aria-label="Search skills" role="combobox" aria-expanded="false" aria-controls="hits" autocomplete="off" spellcheck="false"><div id="hits" role="listbox" aria-label="Matching skills" hidden></div></div><span id="total"></span></header>
 <p id="hint">Drag to turn, click a gate to enter</p>
 <div id="hud">
   <div id="now">
@@ -313,7 +330,7 @@ function card([n,d,o],i,hideScope){
   if(o.s&&!hideScope)m.push(`<span class="tag plain">Only in ${SCOPE[o.s]}</span>`);
   if(o.b)m.push(`<span class="tag plain">${o.b==='detached'?'Detached HEAD':'Branch '+o.b}</span>`);
   const c=n.indexOf(':'),name=c>0?`<i>${esc(n.slice(0,c+1))}</i>${esc(n.slice(c+1))}`:esc(n);
-  return `<article class="card${o.wide?' wide':''}" style="--n:${Math.min(i,20)}"><code>${name}</code><p>${esc(d)}</p>`+
+  return `<article class="card${o.wide?' wide':''}" data-n="${esc(n)}" style="--n:${Math.min(i,20)}"><code>${name}</code><p>${esc(d)}</p>`+
     (o.t?`<p>github.com/${esc(o.t)}</p>`:'')+
     (o.sub?`<div class="subs">${o.sub.map(x=>`<span class="sub">${esc(x)}</span>`).join('')}</div>`:'')+
     (m.length?`<div class="tags">${m.join('')}</div>`:'')+'</article>'}
@@ -368,6 +385,7 @@ async function leave(){
 scroll.addEventListener('scroll',()=>{walk=scroll.scrollTop},{passive:true});
 $('#prev').onclick=()=>turn(-1);$('#next').onclick=()=>turn(1);$('#go').onclick=()=>enter(mod(pos));
 addEventListener('keydown',e=>{
+  if(e.target===q)return;
   if(e.key==='Escape')leave();
   if(inside)return;
   if(e.key==='ArrowLeft')turn(-1);
@@ -403,6 +421,39 @@ inner.addEventListener('pointermove',e=>{
   c.style.setProperty('--ry',(x-.5)*9*k+'deg');c.style.setProperty('--rx',(.5-y)*9+'deg');c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%')});
 const tilt={c:null,reset(){if(this.c){this.c.style.setProperty('--rx','0deg');this.c.style.setProperty('--ry','0deg')}}};
 inner.addEventListener('pointerleave',()=>{tilt.reset();tilt.c=null});
+
+/* Search: names rank above description matches, and a skill's sub-commands count as part of its card. */
+const q=$('#q'),hits=$('#hits');
+const index=G.flatMap((g,gate)=>g.conn?[]:g.groups.flatMap(([group,items])=>items.map(([n,d,o])=>({n,d,gate,group,name:n.toLowerCase(),hay:`${n} ${d} ${g.name} ${group} ${(o.sub||[]).map(x=>(o.pre||'')+x).join(' ')}`.toLowerCase()}))));
+let matches=[],sel=0;
+function close(){hits.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')}
+function mark(){
+  const o=[...hits.querySelectorAll('.hit')];
+  o.forEach((b,i)=>b.setAttribute('aria-selected',i===sel));
+  if(o[sel]){q.setAttribute('aria-activedescendant',o[sel].id);o[sel].scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')}
+function search(){
+  const terms=q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  if(!terms.length)return close();
+  const inName=h=>terms.every(t=>h.name.includes(t))?0:1;
+  matches=index.filter(h=>terms.every(t=>h.hay.includes(t))).sort((a,b)=>inName(a)-inName(b));
+  sel=0;hits.scrollTop=0;
+  hits.innerHTML=matches.length?matches.map((h,i)=>`<button class="hit" id="hit${i}" role="option" tabindex="-1" data-i="${i}"><code>${esc(h.n)}</code><small style="color:${G[h.gate].c}">${esc(G[h.gate].name)}</small><span>${esc(h.d)}</span></button>`).join(''):'<p>No skill matches that.</p>';
+  hits.hidden=false;q.setAttribute('aria-expanded','true');mark()}
+const idle=()=>new Promise(r=>{const c=()=>busy?requestAnimationFrame(c):r();c()});
+async function go(h){
+  q.value='';q.blur();
+  await idle();await enter(h.gate);
+  const c=[...inner.querySelectorAll('.card')].find(x=>x.dataset.n===h.n);
+  if(!c)return;
+  c.scrollIntoView({block:'center',behavior:calm?'auto':'smooth'});
+  c.classList.add('found');setTimeout(()=>c.classList.remove('found'),2600)}
+q.addEventListener('input',search);q.addEventListener('focus',search);q.addEventListener('blur',close);
+q.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){q.value='';close();q.blur()}
+  else if(e.key==='Enter'){if(!hits.hidden&&matches[sel])go(matches[sel])}
+  else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!hits.hidden&&matches.length){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length;mark()}});
+hits.addEventListener('mousedown',e=>e.preventDefault());
+hits.addEventListener('click',e=>{const b=e.target.closest('.hit');if(b)go(matches[+b.dataset.i])});
 
 /* Render loop: every value eases toward its target, scaled by real frame time. */
 let last=performance.now(),T=0,ema=16,slow=0;
