@@ -1,0 +1,205 @@
+// Rebuilds public/data.js from the skills installed on this PC, then commits and pushes it if it changed.
+// Only names, short descriptions and plugin sources leave this machine, and only public/data.js is ever committed.
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const REPO = path.resolve(__dirname, '..');
+const OUT = path.join(REPO, 'public', 'data.js');
+const LOG = path.join(REPO, 'sync.log');
+const DOMAINS = { 'Automation and Agents': 'AA', 'Design and UI-UX': 'DS', 'Marketing Content': 'MK', 'Research and Experiments': 'RE', 'Software Development': 'SW', 'Video and Motion': 'VM', OpenMontage: 'OM' };
+const RECENT = 'Recently added';
+
+// First match wins, so the narrow topics come before the broad ones.
+const RULES = [
+  ['marketing', /instagram|\bseo\b|marketing|copywrit|campaign|social media/],
+  ['video', /video|remotion|ffmpeg|manim|voiceover|\baudio\b|speech|subtitle|\bmusic\b|sound effect|\bfilm\b/],
+  ['docs', /\bpdf\b|docx|pptx|spreadsheet|xlsx|presentation|word document/],
+  ['review', /\breview\b|\baudit\b|security|vulnerab/],
+  ['memory', /\bmemory\b|remember|persist|knowledge base/],
+  ['token', /\btokens?\b|context window|\bcompact|usage cost/],
+  ['ui', /\bui\b|\bux\b|\bdesign\b|\bcss\b|tailwind|frontend|front-end|\bchart|diagram|landing page/],
+  ['research', /research|browser|scrap|web search|crawl/],
+  ['automation', /automat|schedul|\bcron\b|workflow|\bhooks?\b|\bagents?\b|\bmcp\b/],
+  ['coding', /\bcode\b|\btest|debug|\bapi\b|database|react|typescript|python|deploy|\bgit\b/],
+];
+const classify = (name, desc) => (RULES.find(([, re]) => re.test(`${name} ${desc}`.toLowerCase())) || ['automation'])[0];
+
+// Descriptions come from third-party skill files, so they are treated as untrusted text.
+const clean = s => s.replace(/^[>|][-+]?\s*/, '').replace(/\s+/g, ' ').replace(/^["']|["']$/g, '').replace(/[\u0000-\u001f\u007f<>]/g, '').trim();
+function summary(s) {
+  // The minimum length stops a one-word opener like "Stop." standing in for the description.
+  const first = s.match(/^.{20,}?[.!?](?=\s|$)/);
+  const t = first ? first[0] : s;
+  return t.length > 110 ? `${t.slice(0, 107).trimEnd()}...` : t;
+}
+function meta(file) {
+  const text = fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
+  const fm = (text.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+  const name = (fm.match(/^name:\s*["']?([^"'\r\n]+?)["']?\s*$/m) || [])[1];
+  const desc = fm.match(/^description:[ \t]*(.*(?:\r?\n[ \t]+.*)*)/m);
+  return { name, desc: desc ? summary(clean(desc[1])) : '' };
+}
+
+const subdirs = d => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => path.join(d, e.name)) : []);
+function skillFiles(dir, depth = 0) {
+  if (depth > 4 || !fs.existsSync(dir)) return [];
+  const own = path.join(dir, 'SKILL.md');
+  if (fs.existsSync(own)) return [own];
+  return subdirs(dir).flatMap(d => skillFiles(d, depth + 1));
+}
+const asList = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
+
+function add(found, prefix, file, fallback, s) {
+  const { name, desc } = meta(file);
+  found.set(`${prefix}${name || fallback}`, { desc, ...(s ? { s } : {}) });
+}
+function scanPlugin(found, short, root) {
+  const manifest = path.join(root, '.claude-plugin', 'plugin.json');
+  const pj = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')) : {};
+  const skills = asList(pj.skills).length ? asList(pj.skills) : ['skills'];
+  for (const d of skills) for (const f of skillFiles(path.resolve(root, d))) add(found, `${short}:`, f, path.basename(path.dirname(f)));
+  const commands = asList(pj.commands).length ? asList(pj.commands) : ['commands'];
+  for (const c of commands) {
+    const abs = path.resolve(root, c);
+    if (!fs.existsSync(abs)) continue;
+    const files = fs.statSync(abs).isDirectory() ? fs.readdirSync(abs).filter(x => x.endsWith('.md')).map(x => path.join(abs, x)) : [abs];
+    for (const f of files) {
+      // A command that shadows a skill must not overwrite the skill's better description.
+      const key = `${short}:${path.basename(f, '.md')}`;
+      if (!found.has(key)) found.set(key, { desc: meta(f).desc });
+    }
+  }
+}
+
+function scan(root) {
+  const acct = path.join(root, '.account', 'claude');
+  const read = f => JSON.parse(fs.readFileSync(path.join(acct, f), 'utf8'));
+  const enabled = read('settings.json').enabledPlugins || {};
+  const installed = read('plugins/installed_plugins.json').plugins || {};
+  const known = read('plugins/known_marketplaces.json');
+  const found = new Map();
+
+  for (const d of subdirs(path.join(acct, 'skills'))) {
+    if (path.basename(d) === 'synced') continue;
+    const f = path.join(d, 'SKILL.md');
+    if (fs.existsSync(f)) add(found, '', f, path.basename(d));
+  }
+  for (const account of subdirs(path.join(acct, 'skills', 'synced'))) {
+    for (const d of subdirs(account)) {
+      const f = path.join(d, 'SKILL.md');
+      if (fs.existsSync(f)) add(found, 'anthropic-skills:', f, path.basename(d));
+    }
+  }
+  for (const [key, versions] of Object.entries(installed)) {
+    if (enabled[key] && versions[0]) scanPlugin(found, key.split('@')[0], versions[0].installPath);
+  }
+  for (const [folder, s] of Object.entries(DOMAINS)) {
+    for (const d of subdirs(path.join(root, folder, '.claude', 'skills'))) {
+      const f = path.join(d, 'SKILL.md');
+      if (fs.existsSync(f)) add(found, '', f, path.basename(d), s);
+    }
+  }
+  return { found, plugins: pluginSources(installed, enabled, known) };
+}
+
+function pluginSources(installed, enabled, known) {
+  const bySource = new Map();
+  for (const [key, versions] of Object.entries(installed)) {
+    const [plugin, market] = key.split('@');
+    const v = (versions[0] || {}).version || '';
+    // Commit-hash versions tell a reader nothing.
+    const label = /^[0-9a-f]{7,}$/.test(v) ? plugin : `${plugin} ${v}`.trim();
+    if (!bySource.has(market)) bySource.set(market, []);
+    bySource.get(market).push({ label, on: !!enabled[key] });
+  }
+  return [...bySource.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([market, list]) => {
+    const src = (known[market] || {}).source || {};
+    const allOff = list.every(p => !p.on);
+    const o = { sub: list.map(p => (p.on || allOff ? p.label : `${p.label} (off)`)) };
+    if (list.length > 3) o.wide = 1;
+    if (allOff) o.st = ['warn', 'Off'];
+    return [market, allOff ? 'Installed but turned off' : src.repo || 'Local marketplace folder', o];
+  });
+}
+
+function merge(curated, builtin, { found, plugins }) {
+  const G = JSON.parse(JSON.stringify(curated));
+  const keep = n => found.has(n) || builtin.includes(n);
+  const seen = new Set();
+  for (const g of G) {
+    if (g.conn) continue;
+    g.groups = g.groups.map(([title, items]) => [title, items.flatMap(([n, d, o]) => {
+      if (o.sub) {
+        const pre = o.pre || '';
+        const sub = o.sub.filter(x => keep(pre + x));
+        sub.forEach(x => seen.add(pre + x));
+        seen.add(n);
+        const alive = sub.length > 0 || (!o.fam && keep(n));
+        return alive ? [[n, d, { ...o, sub }]] : [];
+      }
+      seen.add(n);
+      return keep(n) ? [[n, d, o]] : [];
+    })]).filter(([, items]) => items.length);
+  }
+  for (const name of [...found.keys()].sort()) {
+    if (seen.has(name)) continue;
+    const { desc, s } = found.get(name);
+    const gate = G.find(g => g.id === classify(name, desc));
+    let group = gate.groups.find(([t]) => t === RECENT);
+    if (!group) gate.groups.push(group = [RECENT, []]);
+    group[1].push([name, desc || 'Added recently. No description yet.', s ? { s } : {}]);
+  }
+  const conn = G.find(g => g.conn);
+  const sources = conn && conn.groups.find(([t]) => t === 'Plugin sources');
+  if (sources) sources[1] = plugins;
+  return G;
+}
+
+const skillCount = G => G.filter(g => !g.conn).reduce((a, g) => a + g.groups.reduce((b, [, items]) => b + items.reduce((c, [, , o]) => c + (o.fam ? o.sub.length : 1 + (o.sub ? o.sub.length : 0)), 0), 0), 0);
+const names = G => G.filter(g => !g.conn).flatMap(g => g.groups.flatMap(([, items]) => items.flatMap(([n, , o]) => (o.fam ? [] : [n]).concat((o.sub || []).map(x => (o.pre || '') + x)))));
+const render = G => `const G=${JSON.stringify(G)};\n`;
+
+function git(args, timeout = 60000) {
+  const r = spawnSync('git', args, { cwd: REPO, encoding: 'utf8', timeout, windowsHide: true });
+  if (r.error) throw new Error(`git ${args[0]} could not run: ${r.error.message}`);
+  if (r.status !== 0) throw new Error(`git ${args[0]} failed: ${(r.stderr || r.stdout).trim()}`);
+  return r.stdout.trim();
+}
+function log(line) {
+  if (fs.existsSync(LOG) && fs.statSync(LOG).size > 200000) fs.writeFileSync(LOG, '');
+  fs.appendFileSync(LOG, `${new Date().toISOString()} ${line}\n`);
+}
+
+function main() {
+  const root = path.resolve(REPO, '..', '..');
+  const curated = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'curated.json'), 'utf8'));
+  const builtin = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'builtin.json'), 'utf8'));
+  const G = merge(curated, builtin, scan(root));
+  const body = render(G);
+  const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+  if (!old.startsWith(body)) {
+    const prevMatch = old.match(/^const G=(.*);\n/);
+    const prev = prevMatch ? names(JSON.parse(prevMatch[1])) : [];
+    const now = names(G);
+    // A half-finished plugin update or an unreadable folder must not wipe skills off the live site.
+    if (prev.length && now.length < prev.length * 0.7) throw new Error(`refusing to publish: skill count fell from ${prev.length} to ${now.length}`);
+    const added = now.filter(n => !prev.includes(n));
+    const removed = prev.filter(n => !now.includes(n));
+    fs.writeFileSync(OUT, `${body}const UPDATED="${new Date().toISOString().slice(0, 10)}";\n`);
+    git(['add', '--', 'public/data.js']);
+    const what = [added.length && `add ${added.length}`, removed.length && `remove ${removed.length}`].filter(Boolean).join(', ') || 'refresh details';
+    git(['commit', '-m', `Update skill map: ${what}`, '-m', `The skills installed on this PC changed.\n\nAdded: ${added.join(', ') || 'none'}\nRemoved: ${removed.join(', ') || 'none'}`, '--', 'public/data.js']);
+    log(`changed: ${what} (${skillCount(G)} skills)`);
+  }
+  // Pushes on every run that is ahead, so a failed push retries on the next check.
+  if (git(['rev-list', '--count', '@{u}..HEAD']) !== '0') {
+    git(['push', '--quiet'], 120000);
+    log('pushed');
+  }
+}
+
+if (require.main === module) {
+  try { main(); } catch (e) { log(`ERROR ${e.message}`); console.error(e.message); process.exitCode = 1; }
+}
+module.exports = { classify, clean, summary, scan, merge, render, skillCount, names };
