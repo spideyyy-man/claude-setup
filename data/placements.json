@@ -3,5 +3,155 @@
   "gate": "automation",
   "group": "Shape Claude Code",
   "line": "Picks the right Claude model and effort for each task or subagent."
+ },
+ "uplika:linkedin-comment-drafter": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Drafts LinkedIn comments and repost lines, with 1-3 variants."
+ },
+ "uplika:troubleshoot": {
+  "gate": "coding",
+  "group": "Test and debug",
+  "line": "Reads error codes and retries, reconnects, or reports failures."
+ },
+ "uplika:linkedin-repurposer": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Turns tweets, videos, or blogs into native LinkedIn posts."
+ },
+ "uplika:yt-audit": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Audits a YouTube channel's packaging, hooks, and rhythm."
+ },
+ "uplika:yt-benchmark": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Finds YouTube videos beating their channel size and plans yours."
+ },
+ "uplika:yt-shorts": {
+  "gate": "video",
+  "group": "Cut and process",
+  "line": "Finds Shorts in a long YouTube video and uploads them."
+ },
+ "uplika:yt-upload": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Uploads a YouTube video with title, tags, privacy, and thumbnail."
+ },
+ "uplika:yt-viral": {
+  "gate": "research",
+  "group": "Find out",
+  "line": "Ranks what works in a YouTube niche and names the formula."
+ },
+ "uplika:linkedin-humanizer": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Removes AI tells from LinkedIn posts and comments before posting."
+ },
+ "uplika:linkedin-profile-optimizer": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Audits and rewrites a full LinkedIn profile section by section."
+ },
+ "uplika:performance-review": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Reviews your posts' real insights and proposes next week's plan."
+ },
+ "uplika:hooks": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Hook formulas for YouTube, Instagram, and short-form content."
+ },
+ "uplika:ig-audit": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Post-mortem of Instagram posts, ranking hits and misses."
+ },
+ "uplika:ig-caption": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Writes and lints an Instagram caption and hashtags."
+ },
+ "uplika:ig-carousel": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Builds an Instagram carousel and publishes it after approval."
+ },
+ "uplika:ig-dm": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Drafts Instagram DMs that get replies. Drafts only."
+ },
+ "uplika:ig-profile": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Scores an Instagram profile out of 100 and rewrites weak parts."
+ },
+ "uplika:ig-reel": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Writes an Instagram Reel script and schedules it after approval."
+ },
+ "uplika:ig-story": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Plans the day's Instagram Stories and publishes them after approval."
+ },
+ "uplika:ig-viral": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Finds Instagram reels beating their account's median views."
+ },
+ "uplika:yt-seo": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Writes YouTube descriptions, tags, and search text, then applies them."
+ },
+ "uplika:naver-keywords": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Researches Naver Blog keywords and picks one set per post."
+ },
+ "uplika:automations": {
+  "gate": "automation",
+  "group": "Run on their own",
+  "line": "Sets up comment-to-DM and follow-gate automations from templates."
+ },
+ "uplika:comments": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Sorts post replies and drafts answers, sent after approval."
+ },
+ "uplika:ig-human": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Strips AI tells from a draft and scores it on five checks."
+ },
+ "uplika:inbox": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Reads DMs, drafts replies in your voice, and sends after approval."
+ },
+ "uplika:linkedin-content-planner": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Generates a 7-day LinkedIn content plan from theme and pillars."
+ },
+ "uplika:linkedin-employee-advocacy": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Sets up and runs an employee advocacy program on LinkedIn."
+ },
+ "uplika:linkedin-engager-analytics": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Segments post likers and commenters by ICP fit for follow-up lists."
+ },
+ "uplika:linkedin-hook-extractor": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Reverse-engineers the hook formula of a viral LinkedIn post."
  }
 }
