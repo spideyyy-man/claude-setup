@@ -153,5 +153,110 @@
   "gate": "marketing",
   "group": "Search and content",
   "line": "Reverse-engineers the hook formula of a viral LinkedIn post."
+ },
+ "uplika:linkedin-interviewer": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Interviews you to build a story bank for LinkedIn posts."
+ },
+ "uplika:linkedin-post-writer": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Drafts, humanizes, and publishes LinkedIn posts on approval."
+ },
+ "uplika:linkedin-reply-handler": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Drafts replies to LinkedIn comments, filtering low-value ones first."
+ },
+ "uplika:linkedin-thread-monitor": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Tracks which LinkedIn comments got replies and flags warm threads."
+ },
+ "uplika:naver-ai-cite": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Writes or reworks Naver Blog posts so AI Briefing cites them."
+ },
+ "uplika:naver-drafts": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Lists Naver Blog drafts and publishes or rewrites them."
+ },
+ "uplika:naver-engage": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Comments, likes, and follows on Naver neighbors' posts."
+ },
+ "uplika:naver-post": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Writes and publishes a Naver Blog post from a keyword set."
+ },
+ "uplika:publish": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Publishes or schedules one post across several channels."
+ },
+ "uplika:repurpose": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Turns one long piece into shorts, carousels, threads, and posts."
+ },
+ "uplika:schedule-week": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Plans and schedules a week of posts after you approve them."
+ },
+ "uplika:setup": {
+  "gate": "automation",
+  "group": "Shape Claude Code",
+  "line": "Checks Uplika connections, accounts, and the Naver extension."
+ },
+ "uplika:threads": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Writes Threads posts and chains in your voice and replies."
+ },
+ "uplika:voice-profile": {
+  "gate": "docs",
+  "group": "Writing",
+  "line": "Creates the voice file that the writing skills read."
+ },
+ "uplika:yt-chapters": {
+  "gate": "video",
+  "group": "Cut and process",
+  "line": "Writes YouTube chapters from a transcript and adds them."
+ },
+ "uplika:yt-comment": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Triages YouTube comments and replies after your approval."
+ },
+ "uplika:yt-edit": {
+  "gate": "video",
+  "group": "Cut and process",
+  "line": "Builds a cut list of dead air, filler, and retakes from a transcript."
+ },
+ "uplika:yt-package": {
+  "gate": "marketing",
+  "group": "Search and content",
+  "line": "Writes and lints a YouTube title and thumbnail pairing."
+ },
+ "uplika:yt-plan": {
+  "gate": "marketing",
+  "group": "Make Instagram posts",
+  "line": "Plans a YouTube upload calendar sized to your available hours."
+ },
+ "uplika:yt-retention": {
+  "gate": "video",
+  "group": "Direct",
+  "line": "Reads a retention CSV and recommends one pacing fix."
+ },
+ "uplika:yt-script": {
+  "gate": "video",
+  "group": "Direct",
+  "line": "Writes a YouTube script with scored hooks and retention beats."
  }
 }
