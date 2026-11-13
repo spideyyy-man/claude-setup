@@ -258,5 +258,10 @@
   "gate": "video",
   "group": "Direct",
   "line": "Writes a YouTube script with scored hooks and retention beats."
+ },
+ "charles-ux-animation": {
+  "gate": "ui",
+  "group": "Direction and polish",
+  "line": "Principles and motion rules for building or reviewing interface animation."
  }
 }
