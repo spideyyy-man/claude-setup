@@ -107,6 +107,8 @@ body.flat #gl{display:none}
 .tag.plain::before{display:none}
 .subs{display:flex;flex-wrap:wrap;gap:6px}
 .sub{font:500 14px/1.5 var(--code);padding:3px 10px;border-radius:13px;background:rgba(255,255,255,.07);color:var(--text)}
+.card a{color:inherit;text-decoration:none}
+.card a:hover,.card a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 #head,.ghead{animation:rise .9s var(--snap) backwards;animation-delay:.08s}
 @keyframes unfold{from{opacity:0;transform:translate3d(0,46px,-170px) rotateX(18deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}}
@@ -330,9 +332,9 @@ function card([n,d,o],i,hideScope){
   if(o.s&&!hideScope)m.push(`<span class="tag plain">Only in ${SCOPE[o.s]}</span>`);
   if(o.b)m.push(`<span class="tag plain">${o.b==='detached'?'Detached HEAD':'Branch '+o.b}</span>`);
   const c=n.indexOf(':'),name=c>0?`<i>${esc(n.slice(0,c+1))}</i>${esc(n.slice(c+1))}`:esc(n);
-  return `<article class="card${o.wide?' wide':''}" data-n="${esc(n)}" style="--n:${Math.min(i,20)}"><code>${name}</code><p>${esc(d)}</p>`+
+  return `<article class="card${o.wide?' wide':''}" data-n="${esc(n)}" style="--n:${Math.min(i,20)}">${o.u?`<a class="src" href="${esc(o.u)}" target="_blank" rel="noopener" title="Open ${esc(n)} on GitHub"><code>${name}</code></a>`:`<code>${name}</code>`}<p>${esc(d)}</p>`+
     (o.t?`<p>github.com/${esc(o.t)}</p>`:'')+
-    (o.sub?`<div class="subs">${o.sub.map(x=>`<span class="sub">${esc(x)}</span>`).join('')}</div>`:'')+
+    (o.sub?`<div class="subs">${o.sub.map((x,j)=>o.su&&o.su[j]?`<a class="sub" href="${esc(o.su[j])}" target="_blank" rel="noopener" title="Open ${esc((o.pre||'')+x)} on GitHub">${esc(x)}</a>`:`<span class="sub">${esc(x)}</span>`).join('')}</div>`:'')+
     (m.length?`<div class="tags">${m.join('')}</div>`:'')+'</article>'}
 function fill(g){
   let k=0;
