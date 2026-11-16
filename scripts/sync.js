@@ -10,6 +10,8 @@ const OUT = path.join(REPO, 'public', 'data.js');
 const LOG = path.join(REPO, 'sync.log');
 const DOMAINS = { 'Automation and Agents': 'AA', 'Design and UI-UX': 'DS', 'Marketing Content': 'MK', 'Research and Experiments': 'RE', 'Software Development': 'SW', 'Video and Motion': 'VM', OpenMontage: 'OM' };
 const PLACEMENTS = path.join(REPO, 'data', 'placements.json');
+const LINKS = path.join(REPO, 'data', 'links.json');
+const LINK_STATE = path.join(REPO, 'link-check.json');
 const SORTING = 'Needs sorting';
 const BATCH = 30;
 const MAX_TRIES = 3;
@@ -87,6 +89,50 @@ function ghLink(home, root, target, kind) {
   return `https://github.com/${home[0]}/${kind}/${home[1]}${p && p !== '.' ? `/${p.split('/').map(encodeURIComponent).join('/')}` : ''}`;
 }
 
+// A workspace folder that is its own GitHub clone links the skills it tracks; untracked local edits get no link.
+// shortcut: assumes the remote is public (true for OpenMontage today); a private remote would show 404 links until the daily link check drops them.
+function folderRepo(dir) {
+  const run = args => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  const top = run(['rev-parse', '--show-toplevel']);
+  if (top.status !== 0 || path.resolve(top.stdout.trim()) !== path.resolve(dir)) return { home: null, tracked: new Set() };
+  const repo = ghRepo(run(['remote', 'get-url', 'origin']).stdout);
+  if (!repo || !OWNER_REPO.test(repo)) return { home: null, tracked: new Set() };
+  return { home: [repo, 'HEAD', ''], tracked: new Set(run(['ls-files', '--', '.claude/skills']).stdout.split('\n').filter(Boolean)) };
+}
+
+// data/links.json fills in hand-checked GitHub links for skills whose install copy says nothing about where it came from.
+function addLinks(found, links) {
+  for (const [n, u] of Object.entries(links)) {
+    const f = found.get(n);
+    if (f && !f.u && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(\/[^\s"'<>]*)?$/.test(u)) f.u = u;
+  }
+}
+
+// GitHub answers 404 for a moved folder. Anything else (offline, rate limit) keeps the link, since it says nothing about it.
+async function isGone(url) {
+  try { return (await fetch(url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(15000) })).status === 404; } catch { return false; }
+}
+const allUrls = G => G.filter(g => !g.conn).flatMap(g => g.groups.flatMap(([, items]) => items.flatMap(([, , o]) => [o.u, ...(o.su || [])].filter(Boolean))));
+// Checks links new since the last publish on every run, and every link once a day. Drops the ones that are gone,
+// and remembers them until the next daily check so they aren't fetched and logged every run.
+async function dropDeadLinks(G, prevUrls, state, gone = isGone) {
+  const today = new Date().toISOString().slice(0, 10);
+  const full = state.date !== today;
+  const dead = new Set(full ? [] : state.dead || []);
+  const urls = [...new Set(allUrls(G))].filter(u => full || (!prevUrls.has(u) && !dead.has(u)));
+  const fresh = [];
+  for (let i = 0; i < urls.length; i += 8) {
+    const batch = urls.slice(i, i + 8);
+    (await Promise.all(batch.map(u => gone(u)))).forEach((g, j) => g && fresh.push(batch[j]));
+  }
+  fresh.forEach(u => dead.add(u));
+  for (const g of G) if (!g.conn) for (const [, items] of g.groups) for (const [, , o] of items) {
+    if (dead.has(o.u)) delete o.u;
+    if (o.su) { o.su = o.su.map(u => (dead.has(u) ? 0 : u)); if (!o.su.some(Boolean)) delete o.su; }
+  }
+  return { dead: fresh, state: { date: full ? today : state.date, dead: [...dead] } };
+}
+
 function scanPlugin(found, short, root, home) {
   const manifest = path.join(root, '.claude-plugin', 'plugin.json');
   const pj = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')) : {};
@@ -130,9 +176,11 @@ function scan(root) {
     if (enabled[key] && versions[0]) scanPlugin(found, plugin, versions[0].installPath, known[market] ? pluginHome(plugin, known[market]) : null);
   }
   for (const [folder, s] of Object.entries(DOMAINS)) {
+    const { home, tracked } = folderRepo(path.join(root, folder));
     for (const d of subdirs(path.join(root, folder, '.claude', 'skills'))) {
       const f = path.join(d, 'SKILL.md');
-      if (fs.existsSync(f)) add(found, '', f, path.basename(d), s);
+      const rel = path.relative(path.join(root, folder), f).replace(/\\/g, '/');
+      if (fs.existsSync(f)) add(found, '', f, path.basename(d), s, home && tracked.has(rel) ? ghLink(home, path.join(root, folder), d, 'tree') : undefined);
     }
   }
   return { found, plugins: pluginSources(installed, enabled, known) };
@@ -263,24 +311,29 @@ function placeNew(G, curated, found, placements, configDir) {
   return true;
 }
 
-function main() {
+async function main() {
   const root = path.resolve(REPO, '..', '..');
   const curated = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'curated.json'), 'utf8'));
   const builtin = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'builtin.json'), 'utf8'));
   const placements = fs.existsSync(PLACEMENTS) ? JSON.parse(fs.readFileSync(PLACEMENTS, 'utf8')) : {};
   const scanned = scan(root);
+  addLinks(scanned.found, fs.existsSync(LINKS) ? JSON.parse(fs.readFileSync(LINKS, 'utf8')) : {});
   let G = merge(curated, builtin, scanned, placements);
   try {
     if (placeNew(G, curated, scanned.found, placements, path.join(root, '.account', 'claude'))) G = merge(curated, builtin, scanned, placements);
   } catch (e) {
     log(`ERROR placing new skills, will retry: ${e.message}`);
   }
-  const body = render(G);
   // Git on Windows can rewrite line endings, which must not read as a change.
   const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') : '';
+  const prevMatch = old.match(/^const G=(.*);\n/);
+  const prevG = prevMatch ? JSON.parse(prevMatch[1]) : [];
+  const checked = await dropDeadLinks(G, new Set(allUrls(prevG)), fs.existsSync(LINK_STATE) ? JSON.parse(fs.readFileSync(LINK_STATE, 'utf8')) : {});
+  checked.dead.forEach(u => log(`dead link left out: ${u}`));
+  fs.writeFileSync(LINK_STATE, JSON.stringify(checked.state));
+  const body = render(G);
   if (!old.startsWith(body)) {
-    const prevMatch = old.match(/^const G=(.*);\n/);
-    const prev = prevMatch ? names(JSON.parse(prevMatch[1])) : [];
+    const prev = names(prevG);
     const now = names(G);
     // A half-finished plugin update or an unreadable folder must not wipe skills off the live site.
     if (prev.length && now.length < prev.length * 0.7) throw new Error(`refusing to publish: skill count fell from ${prev.length} to ${now.length}`);
@@ -300,7 +353,21 @@ function main() {
   }
 }
 
-if (require.main === module) {
-  try { main(); } catch (e) { log(`ERROR ${e.message}`); console.error(e.message); process.exitCode = 1; }
+// A tray notification, so a sync that stops working gets noticed. The message goes in through the environment, never the command line.
+function notify(message) {
+  const ps = "Add-Type -AssemblyName System.Windows.Forms; $n = New-Object System.Windows.Forms.NotifyIcon; $n.Icon = [System.Drawing.SystemIcons]::Warning; $n.Visible = $true; $n.ShowBalloonTip(15000, 'claude-setup sync failed', $env:SYNC_MSG, 'Warning'); Start-Sleep 15; $n.Dispose()";
+  spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { env: { ...process.env, SYNC_MSG: `${message.slice(0, 180)} See sync.log.` }, timeout: 30000, windowsHide: true });
 }
-module.exports = { classify, clean, summary, scan, merge, render, skillCount, names, placementPrompt, parsePlacements, askHaiku };
+const lastLogLine = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').trimEnd().split('\n').pop() || '' : '');
+
+if (require.main === module) {
+  main().catch(e => {
+    // Only the first failure in a row notifies, so a lasting fault doesn't pop up every 10 minutes.
+    const first = !/ ERROR /.test(lastLogLine());
+    log(`ERROR ${e.message}`);
+    console.error(e.message);
+    process.exitCode = 1;
+    if (first) notify(e.message);
+  });
+}
+module.exports = { classify, clean, summary, scan, merge, render, skillCount, names, placementPrompt, parsePlacements, askHaiku, addLinks, dropDeadLinks };
