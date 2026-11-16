@@ -54,15 +54,45 @@ function skillFiles(dir, depth = 0) {
 }
 const asList = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
-function add(found, prefix, file, fallback, s) {
+function add(found, prefix, file, fallback, s, u) {
   const { name, desc, full } = meta(file);
-  found.set(`${prefix}${name || fallback}`, { desc, full, ...(s ? { s } : {}) });
+  found.set(`${prefix}${name || fallback}`, { desc, full, ...(s ? { s } : {}), ...(u ? { u } : {}) });
 }
-function scanPlugin(found, short, root) {
+
+// Repo names and paths come from third-party manifests, so only plain GitHub owner/repo names make a link.
+const OWNER_REPO = /^[\w.-]+\/[\w.-]+$/;
+const ghRepo = url => ((url || '').trim().match(/^https:\/\/github\.com\/([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/) || [])[1];
+function marketRepo(src) {
+  if (src.source === 'github') return src.repo;
+  if (src.source !== 'directory') return undefined;
+  const r = spawnSync('git', ['-C', src.path, 'remote', 'get-url', 'origin'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  return r.status === 0 ? ghRepo(r.stdout) : undefined;
+}
+// Where a plugin lives on GitHub, as [owner/repo, ref, folder], read from its marketplace manifest.
+function pluginHome(plugin, market) {
+  const src = market.source || {};
+  const dir = market.installLocation || src.path;
+  const f = dir && path.join(dir, '.claude-plugin', 'marketplace.json');
+  if (!f || !fs.existsSync(f)) return null;
+  const entry = (JSON.parse(fs.readFileSync(f, 'utf8')).plugins || []).find(p => p.name === plugin);
+  const ps = entry && entry.source;
+  let home = null;
+  if (typeof ps === 'string') home = [marketRepo(src), 'HEAD', ps];
+  else if (ps) home = [ps.repo || ghRepo(ps.url), /^[0-9a-f]{40}$/.test(ps.sha || '') ? ps.sha : 'HEAD', ps.path || ''];
+  return home && OWNER_REPO.test(home[0] || '') ? home : null;
+}
+function ghLink(home, root, target, kind) {
+  const p = path.posix.normalize([home[2], path.relative(root, target)].join('/').replace(/\\/g, '/')).replace(/^\.?\/+|\/+$/g, '');
+  if (p.startsWith('..')) return undefined;
+  return `https://github.com/${home[0]}/${kind}/${home[1]}${p && p !== '.' ? `/${p.split('/').map(encodeURIComponent).join('/')}` : ''}`;
+}
+
+function scanPlugin(found, short, root, home) {
   const manifest = path.join(root, '.claude-plugin', 'plugin.json');
   const pj = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')) : {};
+  const link = (target, kind) => (home ? ghLink(home, root, target, kind) : undefined);
   const skills = asList(pj.skills).length ? asList(pj.skills) : ['skills'];
-  for (const d of skills) for (const f of skillFiles(path.resolve(root, d))) add(found, `${short}:`, f, path.basename(path.dirname(f)));
+  for (const d of skills) for (const f of skillFiles(path.resolve(root, d))) add(found, `${short}:`, f, path.basename(path.dirname(f)), undefined, link(path.dirname(f), 'tree'));
   const commands = asList(pj.commands).length ? asList(pj.commands) : ['commands'];
   for (const c of commands) {
     const abs = path.resolve(root, c);
@@ -71,7 +101,7 @@ function scanPlugin(found, short, root) {
     for (const f of files) {
       // A command that shadows a skill must not overwrite the skill's better description.
       const key = `${short}:${path.basename(f, '.md')}`;
-      if (!found.has(key)) { const { desc, full } = meta(f); found.set(key, { desc, full }); }
+      if (!found.has(key)) { const { desc, full } = meta(f); const u = link(f, 'blob'); found.set(key, { desc, full, ...(u ? { u } : {}) }); }
     }
   }
 }
@@ -96,7 +126,8 @@ function scan(root) {
     }
   }
   for (const [key, versions] of Object.entries(installed)) {
-    if (enabled[key] && versions[0]) scanPlugin(found, key.split('@')[0], versions[0].installPath);
+    const [plugin, market] = key.split('@');
+    if (enabled[key] && versions[0]) scanPlugin(found, plugin, versions[0].installPath, known[market] ? pluginHome(plugin, known[market]) : null);
   }
   for (const [folder, s] of Object.entries(DOMAINS)) {
     for (const d of subdirs(path.join(root, folder, '.claude', 'skills'))) {
@@ -163,6 +194,8 @@ function askHaiku(prompt, configDir) {
 function merge(curated, builtin, { found, plugins }, placements = {}) {
   const G = JSON.parse(JSON.stringify(curated));
   const keep = n => found.has(n) || builtin.includes(n);
+  const url = n => (found.get(n) || {}).u;
+  const withUrl = (n, o) => (url(n) ? { ...o, u: url(n) } : o);
   const seen = new Set();
   for (const g of G) {
     if (g.conn) continue;
@@ -173,15 +206,17 @@ function merge(curated, builtin, { found, plugins }, placements = {}) {
         sub.forEach(x => seen.add(pre + x));
         seen.add(n);
         const alive = sub.length > 0 || (!o.fam && keep(n));
-        return alive ? [[n, d, { ...o, sub }]] : [];
+        // su holds each sub-skill's link in the same order as sub, 0 where there is none.
+        const su = sub.map(x => url(pre + x) || 0);
+        return alive ? [[n, d, withUrl(n, { ...o, sub, ...(su.some(Boolean) ? { su } : {}) })]] : [];
       }
       seen.add(n);
-      return keep(n) ? [[n, d, o]] : [];
+      return keep(n) ? [[n, d, withUrl(n, o)]] : [];
     })]).filter(([, items]) => items.length);
   }
   for (const name of [...found.keys()].sort()) {
     if (seen.has(name)) continue;
-    const { desc, s } = found.get(name);
+    const { desc, s, u } = found.get(name);
     const p = placements[name];
     // A hand-edited placement can name a gate that no longer exists.
     const placed = p && G.find(g => g.id === p.gate && !g.conn);
@@ -189,7 +224,7 @@ function merge(curated, builtin, { found, plugins }, placements = {}) {
     const title = placed ? p.group : SORTING;
     let group = gate.groups.find(([t]) => t === title);
     if (!group) gate.groups.push(group = [title, []]);
-    group[1].push([name, (placed && p.line) || desc || 'Added recently. No description yet.', s ? { s } : {}]);
+    group[1].push([name, (placed && p.line) || desc || 'Added recently. No description yet.', { ...(s ? { s } : {}), ...(u ? { u } : {}) }]);
   }
   const conn = G.find(g => g.conn);
   const sources = conn && conn.groups.find(([t]) => t === 'Plugin sources');
