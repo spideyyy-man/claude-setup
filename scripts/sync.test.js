@@ -132,3 +132,31 @@ test('scan reads user skills, synced skills, plugins and domain folders', () => 
   assert.deepEqual(plugins[0][2].sub, ['p1 1.0.0', 'off (off)']);
   fs.rmSync(root, { recursive: true });
 });
+
+test('plugin skills get GitHub links from their marketplace manifest, and bad repo names get none', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'links-'));
+  const write = (p, t) => { const f = path.join(root, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
+  const md = n => `---\nname: ${n}\ndescription: Does ${n}.\n---\n`;
+  const acct = '.account/claude';
+  const cache = p => path.join(root, 'cache', p);
+  write(`${acct}/settings.json`, JSON.stringify({ enabledPlugins: { 'p1@m': true, 'ext@m': true, 'bad@evil': true } }));
+  write(`${acct}/plugins/installed_plugins.json`, JSON.stringify({ plugins: { 'p1@m': [{ installPath: cache('p1') }], 'ext@m': [{ installPath: cache('ext') }], 'bad@evil': [{ installPath: cache('bad') }] } }));
+  write(`${acct}/plugins/known_marketplaces.json`, JSON.stringify({
+    m: { source: { source: 'github', repo: 'o/m' }, installLocation: path.join(root, 'mk') },
+    evil: { source: { source: 'github', repo: 'x/y"><script>' }, installLocation: path.join(root, 'ev') },
+  }));
+  write('mk/.claude-plugin/marketplace.json', JSON.stringify({ plugins: [{ name: 'p1', source: './plugins/p1' }, { name: 'ext', source: { source: 'url', url: 'https://github.com/a/b.git', sha: 'a'.repeat(40) } }] }));
+  write('ev/.claude-plugin/marketplace.json', JSON.stringify({ plugins: [{ name: 'bad', source: './' }] }));
+  write('cache/p1/skills/my skill/SKILL.md', md('deep'));
+  write('cache/p1/commands/go.md', '---\ndescription: Go now.\n---\n');
+  write('cache/ext/skills/e/SKILL.md', md('e'));
+  write('cache/bad/skills/b/SKILL.md', md('b'));
+  const { found } = scan(root);
+  assert.equal(found.get('p1:deep').u, 'https://github.com/o/m/tree/HEAD/plugins/p1/skills/my%20skill');
+  assert.equal(found.get('p1:go').u, 'https://github.com/o/m/blob/HEAD/plugins/p1/commands/go.md');
+  assert.equal(found.get('ext:e').u, `https://github.com/a/b/tree/${'a'.repeat(40)}/skills/e`);
+  assert.equal(found.get('bad:b').u, undefined);
+  const G = merge([{ id: 'memory', groups: [['T', [['p1:deep', 'd', { pre: 'p1:', sub: ['go', 'none'] }]]]] }], ['p1:none'], { found: new Map([...found].filter(([n]) => n.startsWith('p1:'))), plugins: [] });
+  assert.deepEqual(G[0].groups[0][1][0][2], { pre: 'p1:', sub: ['go', 'none'], su: [found.get('p1:go').u, 0], u: found.get('p1:deep').u });
+  fs.rmSync(root, { recursive: true });
+});
