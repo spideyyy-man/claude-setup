@@ -3,7 +3,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { classify, clean, summary, scan, merge, render, names, skillCount, placementPrompt, parsePlacements } = require('./sync.js');
+const { classify, clean, summary, scan, merge, render, names, skillCount, placementPrompt, parsePlacements, addLinks, dropDeadLinks } = require('./sync.js');
+const { spawnSync } = require('child_process');
 
 const curated = () => [
   { id: 'automation', groups: [['Run', [['loop', 'd', {}], ['gone-skill', 'd', {}]]]] },
@@ -159,4 +160,53 @@ test('plugin skills get GitHub links from their marketplace manifest, and bad re
   const G = merge([{ id: 'memory', groups: [['T', [['p1:deep', 'd', { pre: 'p1:', sub: ['go', 'none'] }]]]] }], ['p1:none'], { found: new Map([...found].filter(([n]) => n.startsWith('p1:'))), plugins: [] });
   assert.deepEqual(G[0].groups[0][1][0][2], { pre: 'p1:', sub: ['go', 'none'], su: [found.get('p1:go').u, 0], u: found.get('p1:deep').u });
   fs.rmSync(root, { recursive: true });
+});
+
+test('hand links fill only skills that have no link, and only with GitHub URLs', () => {
+  const found = new Map([['a', {}], ['b', { u: 'https://github.com/o/r/tree/HEAD/b' }], ['c', {}]]);
+  addLinks(found, { a: 'https://github.com/x/y/tree/HEAD/a', b: 'https://github.com/x/y/tree/HEAD/b2', c: 'javascript:alert(1)', missing: 'https://github.com/x/y' });
+  assert.equal(found.get('a').u, 'https://github.com/x/y/tree/HEAD/a');
+  assert.equal(found.get('b').u, 'https://github.com/o/r/tree/HEAD/b');
+  assert.equal(found.get('c').u, undefined);
+  assert.ok(!found.has('missing'));
+});
+
+test('dead links are dropped, checked in full once a day, and not refetched until then', async () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const make = () => [{ id: 'x', groups: [['T', [['a', 'd', { u: 'U1' }], ['b', 'd', { pre: 'b:', sub: ['p', 'q'], su: ['U2', 'U3'], u: 'U4' }]]]] }];
+  const asked = [];
+  const gone = u => { asked.push(u); return Promise.resolve(u === 'U2' || u === 'U4'); };
+  let G = make();
+  const first = await dropDeadLinks(G, new Set(['U1', 'U2', 'U3', 'U4']), { date: '2000-01-01' }, gone);
+  assert.deepEqual(asked.sort(), ['U1', 'U2', 'U3', 'U4'], 'a new day checks every link');
+  assert.deepEqual(first.dead.sort(), ['U2', 'U4']);
+  assert.deepEqual(G[0].groups[0][1][1][2], { pre: 'b:', sub: ['p', 'q'], su: [0, 'U3'] });
+  assert.equal(first.state.date, today);
+  asked.length = 0;
+  G = make();
+  const second = await dropDeadLinks(G, new Set(['U1', 'U3']), first.state, gone);
+  assert.deepEqual(asked, [], 'known-dead and already-published links are not refetched the same day');
+  assert.deepEqual(second.dead, []);
+  assert.equal(G[0].groups[0][1][1][2].u, undefined, 'a known-dead link is still left out');
+});
+
+test('a workspace folder that is a GitHub clone links only the skills it tracks', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'domain-'));
+  const write = (p, t) => { const f = path.join(root, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
+  const acct = '.account/claude';
+  write(`${acct}/settings.json`, '{}');
+  write(`${acct}/plugins/installed_plugins.json`, '{"plugins":{}}');
+  write(`${acct}/plugins/known_marketplaces.json`, '{}');
+  write('OpenMontage/.claude/skills/kept/SKILL.md', '---\nname: kept\ndescription: Kept.\n---\n');
+  write('OpenMontage/.claude/skills/local/SKILL.md', '---\nname: local\ndescription: Local.\n---\n');
+  write('Marketing Content/.claude/skills/ad/SKILL.md', '---\nname: ad\ndescription: Ads.\n---\n');
+  const git = (...a) => assert.equal(spawnSync('git', ['-C', path.join(root, 'OpenMontage'), ...a]).status, 0);
+  git('init', '-q');
+  git('remote', 'add', 'origin', 'https://github.com/o/OpenMontage.git');
+  git('add', '.claude/skills/kept/SKILL.md');
+  const { found } = scan(root);
+  assert.equal(found.get('kept').u, 'https://github.com/o/OpenMontage/tree/HEAD/.claude/skills/kept');
+  assert.equal(found.get('local').u, undefined, 'an untracked local skill gets no link');
+  assert.equal(found.get('ad').u, undefined, 'a folder that is not a git repo gets no link');
+  fs.rmSync(root, { recursive: true, force: true });
 });
