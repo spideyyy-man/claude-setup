@@ -263,5 +263,10 @@
   "gate": "ui",
   "group": "Direction and polish",
   "line": "Principles and motion rules for building or reviewing interface animation."
+ },
+ "linkedin": {
+  "gate": "marketing",
+  "group": "Grow and engage",
+  "line": "Plans and schedules LinkedIn posts from a saved portfolio brain."
  }
 }
