@@ -268,5 +268,30 @@
   "gate": "marketing",
   "group": "Grow and engage",
   "line": "Plans and schedules LinkedIn posts from a saved portfolio brain."
+ },
+ "claude-security:attack-surface-analysis": {
+  "gate": "review",
+  "group": "Security",
+  "line": "Runs a staged audit of attack surface, reachability, and config risks."
+ },
+ "claude-security:ci-review": {
+  "gate": "review",
+  "group": "Review a change",
+  "line": "Runs the security scan that the plugin's GitHub Action uses."
+ },
+ "claude-security:hosted": {
+  "gate": "review",
+  "group": "Security",
+  "line": "Lists and shows hosted Claude Security findings and project status."
+ },
+ "claude-security:install-cli": {
+  "gate": "automation",
+  "group": "Shape Claude Code",
+  "line": "Installs the claude-security command to ~/.local/bin for shell use."
+ },
+ "claude-security:threat-model": {
+  "gate": "review",
+  "group": "Security",
+  "line": "Creates or updates a repo threat model and checks reports against it."
  }
 }
