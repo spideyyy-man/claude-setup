@@ -293,5 +293,155 @@
   "gate": "review",
   "group": "Security",
   "line": "Creates or updates a repo threat model and checks reports against it."
+ },
+ "vercel:microfrontends": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Build, configure and deploy microfrontends across Vercel projects."
+ },
+ "vercel:vercel-services": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Configure multiple frontends and backends in one Vercel project."
+ },
+ "vercel:access-protected-vercel-deployment": {
+  "gate": "coding",
+  "group": "Test and debug",
+  "line": "Reach Vercel-protected deployments from curl or automated tests."
+ },
+ "vercel:bootstrap": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Set up a repo's Vercel links, env pulls and first-run commands."
+ },
+ "vercel:botid": {
+  "gate": "review",
+  "group": "Security",
+  "line": "Protect specific routes and server actions from bots in code."
+ },
+ "vercel:cdn-caching": {
+  "gate": "coding",
+  "group": "Test and debug",
+  "line": "Debug CDN cache hits, stale content and revalidation behavior."
+ },
+ "vercel:deploy": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Deploy the current project to Vercel as preview or production."
+ },
+ "vercel:deployments-cicd": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Deploy, promote, roll back and wire Vercel into CI workflows."
+ },
+ "vercel:domains": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Search, register, connect and manage domains on Vercel."
+ },
+ "vercel:flags-sdk": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Implement feature flags in Next.js or SvelteKit with the Flags SDK."
+ },
+ "vercel:offload-to-sandbox": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Move heavy builds and test suites to Vercel Sandboxes."
+ },
+ "vercel:react-best-practices": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Apply Vercel's React and Next.js performance rules to code."
+ },
+ "vercel:runtime-cache": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Use the per-region Runtime Cache API with tag invalidation."
+ },
+ "vercel:status": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Show recent deployments and environment status for a project."
+ },
+ "vercel:vercel-flags": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Plan and manage feature flags, A/B tests and gradual rollouts."
+ },
+ "vercel:vercel-functions": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Configure and optimize server-side code on Vercel Functions."
+ },
+ "vercel:vercel-sandbox": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Run untrusted or AI-generated code in Vercel microVMs."
+ },
+ "vercel:client-side-security": {
+  "gate": "review",
+  "group": "Security",
+  "line": "Set a Content-Security-Policy and monitor browser-side scripts."
+ },
+ "vercel:vercel-agent": {
+  "gate": "automation",
+  "group": "Run on their own",
+  "line": "Use Vercel's AI assistant for reviews and production investigation."
+ },
+ "vercel:ai-gateway": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Route model calls through Vercel AI Gateway with fallbacks and budgets."
+ },
+ "vercel:ai-sdk": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Build AI chat, tool calling, agents and streaming with the AI SDK."
+ },
+ "vercel:auth": {
+  "gate": "review",
+  "group": "Security",
+  "line": "Add user authentication, sessions and protected routes."
+ },
+ "vercel:build-agents": {
+  "gate": "automation",
+  "group": "Run on their own",
+  "line": "Default guidance for designing and building AI agents."
+ },
+ "vercel:chat-sdk": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Build multi-platform chat bots from one codebase with Chat SDK."
+ },
+ "vercel:create-a-backend": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Choose and plan backend architecture, services and databases."
+ },
+ "vercel:custom-metrics": {
+  "gate": "coding",
+  "group": "Test and debug",
+  "line": "Emit and query Vercel Custom Metrics from server code."
+ },
+ "vercel:daemons": {
+  "gate": "automation",
+  "group": "Run on their own",
+  "line": "Run long-lived background workers declared in vercel.json."
+ },
+ "vercel:env": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "List, pull, add, remove and diff Vercel environment variables."
+ },
+ "vercel:env-vars": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Guidance on .env files, variable types and OIDC tokens."
+ },
+ "vercel:eve": {
+  "gate": "automation",
+  "group": "Run on their own",
+  "line": "Build durable AI agent apps with the eve framework."
  }
 }
