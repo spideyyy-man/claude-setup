@@ -443,5 +443,70 @@
   "gate": "automation",
   "group": "Run on their own",
   "line": "Build durable AI agent apps with the eve framework."
+ },
+ "vercel:is-agentic": {
+  "gate": "review",
+  "group": "Audit a repo",
+  "line": "Scores a site or MCP endpoint for AI agent readiness and suggests fixes."
+ },
+ "vercel:knowledge-update": {
+  "gate": "memory",
+  "group": "Knowledge that stays",
+  "line": "Corrects outdated model knowledge about the Vercel platform and new products."
+ },
+ "vercel:marketplace": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Finds, installs, and manages third-party Vercel Marketplace integrations."
+ },
+ "vercel:queues": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Guides durable background job queues with retries, delays, and consumer groups."
+ },
+ "vercel:routing-middleware": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Guides request interception for redirects, rewrites, and personalization."
+ },
+ "vercel:vercel-cli": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Covers deploying, env vars, logs, domains, and other Vercel CLI tasks."
+ },
+ "vercel:vercel-connect": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Guides obtaining scoped credentials for third-party services securely."
+ },
+ "vercel:vercel-firewall": {
+  "gate": "review",
+  "group": "Security",
+  "line": "Guides the Vercel firewall, WAF rules, rate limits, and attack response."
+ },
+ "vercel:vercel-schedules": {
+  "gate": "automation",
+  "group": "Run on their own",
+  "line": "Guides cron and one-time scheduled runs of functions, routes, or queues."
+ },
+ "vercel:vercel-storage": {
+  "gate": "coding",
+  "group": "Stacks",
+  "line": "Guides choosing and using Blob, Global Config, and Marketplace storage."
+ },
+ "vercel:vercel-tracing": {
+  "gate": "coding",
+  "group": "Test and debug",
+  "line": "Guides OpenTelemetry setup and searching spans to debug slow requests."
+ },
+ "vercel:verification": {
+  "gate": "coding",
+  "group": "Test and debug",
+  "line": "Verifies a full browser-to-API-to-data flow end to end when things fail."
+ },
+ "vercel:workflow": {
+  "gate": "coding",
+  "group": "Build and run",
+  "line": "Guides durable, step-based workflows with pause, resume, and retries."
  }
 }
