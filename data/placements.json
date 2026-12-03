@@ -508,5 +508,10 @@
   "gate": "coding",
   "group": "Build and run",
   "line": "Guides durable, step-based workflows with pause, resume, and retries."
+ },
+ "anthropic-skills:artifact-emulator": {
+  "gate": "ui",
+  "group": "Artifacts",
+  "line": "Screenshots an artifact you made to check how it looks."
  }
 }
