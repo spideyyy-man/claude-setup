@@ -513,5 +513,15 @@
   "gate": "ui",
   "group": "Artifacts",
   "line": "Screenshots an artifact you made to check how it looks."
+ },
+ "anthropic-skills:android-widget-builder": {
+  "gate": "ui",
+  "group": "Artifacts",
+  "line": "Builds or fixes a Claude home screen widget on Android."
+ },
+ "anthropic-skills:iphone-widget-builder": {
+  "gate": "ui",
+  "group": "Artifacts",
+  "line": "Builds Home or Lock Screen widgets for the Claude app on iPhone."
  }
 }
