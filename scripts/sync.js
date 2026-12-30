@@ -64,10 +64,17 @@ function add(found, prefix, file, fallback, s, u) {
 // Repo names and paths come from third-party manifests, so only plain GitHub owner/repo names make a link.
 const OWNER_REPO = /^[\w.-]+\/[\w.-]+$/;
 const ghRepo = url => ((url || '').trim().match(/^https:\/\/github\.com\/([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/) || [])[1];
+// Exit 128 (not a repo) and 2 (no such remote) are real answers. A timeout or crash is not: reading it as "no link"
+// published the links vanishing and coming back, so it stops the run and the next one tries again.
+function gitLookup(dir, args) {
+  const r = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  if (r.error || ![0, 2, 128].includes(r.status)) throw new Error(`git ${args[0]} lookup failed in ${dir}, nothing published: ${r.error ? r.error.message : `exit ${r.status}`}`);
+  return r;
+}
 function marketRepo(src) {
   if (src.source === 'github') return src.repo;
   if (src.source !== 'directory') return undefined;
-  const r = spawnSync('git', ['-C', src.path, 'remote', 'get-url', 'origin'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  const r = gitLookup(src.path, ['remote', 'get-url', 'origin']);
   return r.status === 0 ? ghRepo(r.stdout) : undefined;
 }
 // Where a plugin lives on GitHub, as [owner/repo, ref, folder], read from its marketplace manifest.
@@ -92,7 +99,7 @@ function ghLink(home, root, target, kind) {
 // A workspace folder that is its own GitHub clone links the skills it tracks; untracked local edits get no link.
 // shortcut: assumes the remote is public (true for OpenMontage today); a private remote would show 404 links until the daily link check drops them.
 function folderRepo(dir) {
-  const run = args => spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+  const run = args => gitLookup(dir, args);
   const top = run(['rev-parse', '--show-toplevel']);
   if (top.status !== 0 || path.resolve(top.stdout.trim()) !== path.resolve(dir)) return { home: null, tracked: new Set() };
   const repo = ghRepo(run(['remote', 'get-url', 'origin']).stdout);

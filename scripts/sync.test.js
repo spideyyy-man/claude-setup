@@ -162,6 +162,23 @@ test('plugin skills get GitHub links from their marketplace manifest, and bad re
   fs.rmSync(root, { recursive: true });
 });
 
+test('a git lookup that cannot run stops the scan instead of dropping links', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nogit-'));
+  const write = (p, t) => { const f = path.join(root, p); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
+  const acct = '.account/claude';
+  write(`${acct}/settings.json`, '{}');
+  write(`${acct}/plugins/installed_plugins.json`, '{"plugins":{}}');
+  write(`${acct}/plugins/known_marketplaces.json`, '{}');
+  const PATH = process.env.PATH;
+  try {
+    process.env.PATH = '';
+    assert.throws(() => scan(root), /nothing published/);
+  } finally {
+    process.env.PATH = PATH;
+    fs.rmSync(root, { recursive: true });
+  }
+});
+
 test('hand links fill only skills that have no link, and only with GitHub URLs', () => {
   const found = new Map([['a', {}], ['b', { u: 'https://github.com/o/r/tree/HEAD/b' }], ['c', {}]]);
   addLinks(found, { a: 'https://github.com/x/y/tree/HEAD/a', b: 'https://github.com/x/y/tree/HEAD/b2', c: 'javascript:alert(1)', missing: 'https://github.com/x/y' });
